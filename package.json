@@ -1,0 +1,37 @@
+{
+  "name": "stayhub-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for querying StayHub — a Vietnamese homestay booking platform. Lets Claude Code (and other MCP clients) query listings, bookings, and stats via natural language.",
+  "type": "module",
+  "bin": {
+    "stayhub-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc && prisma generate",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "prisma:generate": "prisma generate"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "claude",
+    "stayhub",
+    "booking",
+    "vietnam"
+  ],
+  "author": "Leo <lethanhthuan17061996@gmail.com>",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@prisma/client": "^6.0.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prisma": "^6.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
