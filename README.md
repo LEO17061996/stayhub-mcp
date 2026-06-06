@@ -12,11 +12,13 @@
 
 | Tool | Mô tả |
 |------|------|
-| `list_listings` | List listings, filter theo city, price range |
-| `get_listing_detail` | Chi tiết 1 listing + reviews (sắp ship) |
-| `get_booking_stats` | Booking count, revenue, status breakdown (sắp ship) |
-| `top_cities` | Top cities theo listings / bookings / revenue (sắp ship) |
-| `search_available_rooms` | Find available rooms theo ngày + city (sắp ship) |
+| `list_listings` | List listings, filter theo city + price range, sort theo rating |
+| `get_listing_detail` | Chi tiết 1 listing (amenities/images parsed) + host info + 5 review mới nhất |
+| `get_booking_stats` | Tổng booking, doanh thu (VND), tổng đêm + breakdown theo status; lọc theo city/status/khoảng ngày |
+| `top_cities` | Xếp hạng city theo `listings` / `bookings` / `revenue` |
+| `search_available_rooms` | Tìm phòng trống theo khoảng ngày (loại booking PENDING/CONFIRMED bị trùng) + lọc city/sức chứa |
+
+Tất cả tool **read-only** — server không ghi/sửa/xóa dữ liệu, an toàn để chạy trên DB production.
 
 ## Install
 
@@ -55,6 +57,16 @@ npm run dev   # tsx watch mode, restart khi sửa code
 ```
 
 Set `MCP_DEBUG=1` để log query Prisma.
+
+## Testing
+
+```bash
+npm test      # build + smoke test (Prisma logic) + end-to-end MCP test
+```
+
+- `scripts/verify-db.ts` — kiểm tra kết nối DATABASE_URL + đếm records
+- `scripts/test-tools.ts` — smoke test logic từng tool (bypass MCP transport)
+- `scripts/test-mcp.ts` — spawn server thật qua stdio, list tools + gọi từng tool qua đúng giao thức MCP
 
 ## Tech stack
 

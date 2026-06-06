@@ -67,5 +67,64 @@ divider("TEST 4: get_listing_detail (invalid id, expect not found)");
   console.log(listing === null ? `✅ Correctly returns null` : `❌ Unexpected: ${JSON.stringify(listing)}`);
 }
 
+// ---------- TEST 5: get_booking_stats (all) ----------
+divider("TEST 5: get_booking_stats (all bookings)");
+{
+  const [agg, byStatus] = await Promise.all([
+    prisma.booking.aggregate({ _count: true, _sum: { totalPrice: true, totalNights: true } }),
+    prisma.booking.groupBy({ by: ["status"], _count: true, _sum: { totalPrice: true } }),
+  ]);
+  console.log(`Total bookings: ${agg._count}`);
+  console.log(`Total revenue:  ${(agg._sum.totalPrice ?? 0).toLocaleString("vi-VN")}đ`);
+  console.log(`Total nights:   ${agg._sum.totalNights ?? 0}`);
+  console.log(`Status breakdown:`);
+  byStatus.forEach((s) => console.log(`  - ${s.status}: ${s._count} (${(s._sum.totalPrice ?? 0).toLocaleString("vi-VN")}đ)`));
+}
+
+// ---------- TEST 6: top_cities (by bookings) ----------
+divider("TEST 6: top_cities (metric=bookings)");
+{
+  const [listings, bookings] = await Promise.all([
+    prisma.listing.findMany({ select: { city: true } }),
+    prisma.booking.findMany({ select: { status: true, totalPrice: true, listing: { select: { city: true } } } }),
+  ]);
+  const byCity = new Map<string, { city: string; listingCount: number; bookingCount: number; revenue: number }>();
+  const row = (c: string) => {
+    if (!byCity.has(c)) byCity.set(c, { city: c, listingCount: 0, bookingCount: 0, revenue: 0 });
+    return byCity.get(c)!;
+  };
+  for (const l of listings) row(l.city).listingCount++;
+  for (const b of bookings) {
+    const r = row(b.listing.city);
+    r.bookingCount++;
+    if (b.status !== "CANCELLED") r.revenue += b.totalPrice;
+  }
+  const top = [...byCity.values()].sort((a, b) => b.bookingCount - a.bookingCount).slice(0, 5);
+  top.forEach((c, i) => console.log(`  ${i + 1}. ${c.city} — ${c.bookingCount} bookings, ${c.listingCount} listings, ${c.revenue.toLocaleString("vi-VN")}đ`));
+}
+
+// ---------- TEST 7: search_available_rooms ----------
+divider("TEST 7: search_available_rooms (2026-07-01 → 2026-07-04)");
+{
+  const checkInDate = new Date("2026-07-01");
+  const checkOutDate = new Date("2026-07-04");
+  const listings = await prisma.listing.findMany({
+    where: {
+      status: "ACTIVE",
+      bookings: {
+        none: {
+          status: { in: ["PENDING", "CONFIRMED"] },
+          checkIn: { lt: checkOutDate },
+          checkOut: { gt: checkInDate },
+        },
+      },
+    },
+    select: { id: true, title: true, city: true, pricePerNight: true },
+    take: 10,
+  });
+  console.log(`Available: ${listings.length} listings`);
+  listings.slice(0, 3).forEach((l) => console.log(`  - ${l.title} (${l.city})`));
+}
+
 await prisma.$disconnect();
 console.log("\n✅ All smoke tests passed.\n");
